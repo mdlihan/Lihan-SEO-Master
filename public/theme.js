@@ -53,3 +53,35 @@
     $('themeToggle').onclick = () => { panel.hidden = !panel.hidden; };
     document.addEventListener('click', (e) => { if (!e.target.closest('.theme-box')) panel.hidden = true; });
 })();
+
+// ===== Phone =====
+(() => {
+    const sidebar = document.querySelector('.sidebar');
+    // মেনুর বাইরে চাপ দিলে মেনু বন্ধ হবে
+    document.addEventListener('click', (e) => {
+        if (!sidebar.classList.contains('mobile-open') || e.target.closest('.sidebar, #mobileMenuBtn, #apiAlert')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        sidebar.classList.remove('mobile-open', 'active', 'show');
+    }, true);
+
+    // Phone থেকে http://IP:3000 খুললে browser-এর clipboard থাকে না, তাই বিকল্প
+    if (!navigator.clipboard) {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: {
+                writeText(text) {
+                    const area = document.createElement('textarea');
+                    area.value = text;
+                    area.readOnly = true;
+                    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+                    document.body.appendChild(area);
+                    area.select();
+                    area.setSelectionRange(0, text.length);
+                    document.execCommand('copy');
+                    area.remove();
+                    return Promise.resolve();
+                }
+            }
+        });
+    }
+})();
