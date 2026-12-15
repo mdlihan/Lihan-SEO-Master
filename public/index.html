@@ -4,22 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lihan SEO Master</title>
-    <link rel="icon" type="image/png" href="icon.png?v=3">
+    <link rel="icon" type="image/png" href="icon.png?v=5">
     
-    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;600&display=swap">
+    <link rel="stylesheet" href="style.css?v=12">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
     <div class="layout">
         <!-- Mobile Header Bar -->
         <div class="mobile-header">
-            <h1>🚀 Lihan SEO Master</h1>
+            <h1><img src="icon.png" alt=""> Lihan SEO Master</h1>
             <button id="mobileMenuBtn" class="menu-toggle-btn" aria-label="Menu">☰</button>
         </div>
 
         <aside class="sidebar" id="sidebarPanel">
             <div class="sidebar-top-bar">
-                <h2>⚙️ API & AI Settings</h2>
+                <div class="brand"><img src="icon.png" alt=""><div><strong>Lihan SEO Master</strong><small>API &amp; AI Settings</small></div></div>
                 <button id="sidebarCloseBtn" class="sidebar-close-btn">✕</button>
             </div>
             <form id="settingsForm">
@@ -41,18 +43,20 @@
                 <div class="form-group">
                     <label>Select Model</label>
                     <select id="aiModel"></select>
-                    <input type="text" id="customModelInput" class="edit-input" placeholder="Type model name..." style="display: none; margin-top: 8px;">
+                    <input type="text" id="customModelInput" class="edit-input" placeholder="e.g. gemini-3.6-flash" style="display: none; margin-top: 8px;">
                 </div>
 
-                <!-- 🔑 আগের মতোই API Keys বক্স -->
+                <!-- API Keys -->
                 <div class="form-group">
-                    <label>API Keys <span id="activeProviderLabel">Gemini</span></label>
+                    <label><span>API Keys (<span id="activeProviderLabel">Gemini</span>) *</span></label>
                     <div id="apiKeysList">
                          <div id="apiKeysContainer"></div>
                     </div>
-                    <button type="button" id="addApiKeyBtn" class="btn-outline">➕ Add API Key</button>
+                    <button type="button" id="addApiKeyBtn" class="btn-outline"><i class="fa-solid fa-plus"></i> Add API Key</button>
+                    <button type="button" id="checkKeysBtn" class="btn-outline check-keys"><i class="fa-solid fa-stethoscope"></i> Check Keys</button>
                 </div>
 
+                <div id="metaSettings">
                 <h2 class="metadeta-settings-title">Metadata Settings</h2>
 
                 <div class="form-group">
@@ -61,7 +65,7 @@
                         <option value="Photography">Photography</option>
                         <option value="Vector Illustration">Vector / Illustration</option>
                         <option value="3D Render">3D Render</option>
-                        <option value="Video Footage">Video</option>
+                        <option value="Video Footage">Video / Footage</option>
                         <option value="Motion Graphics">Motion Graphics</option>
                     </select>
                 </div>
@@ -91,7 +95,9 @@
                     <label class="toggle-label">
                         <input type="checkbox" id="enableCustomPrompt"> Enable Custom Prompt
                     </label>
-                    <textarea id="customPrompt" rows="3" placeholder="Additional instructions..." style="display: none; margin-top: 10px;" class="text-aria"></textarea>
+                    <textarea id="customPrompt" rows="3" placeholder="Additional instructions (e.g. Include isolated on white background)..." style="display: none; margin-top: 10px;" class="text-aria"></textarea>
+                </div>
+
                 </div>
 
                 <button type="submit" id="saveSettingsBtn" class="btn-primary">Save All Settings</button>
@@ -100,53 +106,151 @@
         </aside>
 
         <main class="main-content">
-            <div class="header-stats">
-                <h1 class="desktop-main-title">🚀 Lihan SEO Master</h1>
-                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                    <h3 style="margin: 0;">Batch Processing... <span id="batchCountStatas">4</span></h3>
-                    <span id="liveApiKeyStatus" style="font-size: 13px; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 20px; font-weight: 600; border: 1px solid #bae6fd;">
-                        🔑 Active API: Ready
-                    </span>
-                </div>
-                <div class="stats">
-                    Total: <span id="totalCount">0</span> | 
-                    Done: <span id="doneCount" style="color:#10b981;">0</span> | 
-                    Failed: <span id="failCount" style="color:#ef4444;">0</span>
+            <div class="topbar">
+            <nav class="tabs">
+                <button type="button" id="tabSeo" class="tab active"><i class="fa-solid fa-chart-line"></i> SEO Generator</button>
+                <button type="button" id="tabPrompt" class="tab"><i class="fa-solid fa-wand-magic-sparkles"></i> Image to Prompt</button>
+            </nav>
+            <div class="theme-box">
+                <button type="button" id="themeToggle" class="theme-toggle"><i class="fa-solid fa-palette"></i> Colour</button>
+                <div id="themePanel" class="theme-panel" hidden>
+                    <strong>Ready themes</strong>
+                    <div class="themes">
+                        <button type="button" data-theme="violet" aria-label="Violet"></button>
+                        <button type="button" data-theme="ocean" aria-label="Ocean"></button>
+                        <button type="button" data-theme="sunset" aria-label="Sunset"></button>
+                        <button type="button" data-theme="forest" aria-label="Forest"></button>
+                    </div>
+                    <strong>নিজের মতো colour</strong>
+                    <label>Main colour<input type="color" id="cMain" value="#7c3aed"></label>
+                    <label>Second colour<input type="color" id="cSecond" value="#ec4899"></label>
+                    <label>Sidebar<input type="color" id="cSide" value="#2e1065"></label>
+                    <label>Background<input type="color" id="cBg" value="#f7f6fd"></label>
+                    <button type="button" id="themeReset" class="btn-small"><i class="fa-solid fa-rotate-left"></i> Reset</button>
                 </div>
             </div>
+            </div>
+
+            <section id="seoView" class="view">
+                <div class="hero">
+                    <h1><i class="fa-solid fa-chart-line"></i> SEO Generator</h1>
+                    <p>Adobe Stock ও Shutterstock-এর জন্য Title, Description আর Keywords</p>
+                    <div class="chips">
+                        <span class="chip">Batch: <b id="batchCountStatas">4</b></span>
+                        <span id="liveApiKeyStatus" class="chip">🔑 Active AI: Ready</span>
+                    </div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-card s1"><i class="fa-solid fa-images"></i><div><b id="totalCount">0</b><span>Total</span></div></div>
+                    <div class="stat-card s2"><i class="fa-solid fa-circle-check"></i><div><b id="doneCount">0</b><span>Done</span></div></div>
+                    <div class="stat-card s3"><i class="fa-solid fa-hourglass-half"></i><div><b id="waitingCount">0</b><span>Waiting</span></div></div>
+                    <div class="stat-card s4"><i class="fa-solid fa-circle-xmark"></i><div><b id="failCount">0</b><span>Failed</span></div></div>
+                </div>
 
             <div id="dropArea" class="drop-area">
-                <p>📁 Drag & Drop Files (JPG, PNG, SVG, AI, EPS, MP4, MOV)<br><span>Click to browse</span></p>
+                <p><i class="fa-solid fa-cloud-arrow-up"></i><br>Drag & Drop Files (JPG, PNG, WEBP, SVG, AI, EPS, MP4, MOV)<br><span>Click to browse</span></p>
                 <input type="file" id="imageInput" accept=".jpg, .jpeg, .png, .webp, .svg, .ai, .eps, .mp4, .mov, .avi, .webm, .mkv" multiple hidden>
             </div>
 
-            <div class="action-bar">
-                <button id="startProcessBtn" class="btn-action">▶ Start SEO Generation</button>
-                <button id="retryFailedBtn" class="btn-action" style="display: none; background: #43bb81; color: white;">🔄 Retry Failed</button>
+            <div class="toolbar">
+                <div class="group">
+                    <button id="startProcessBtn" class="btn-action"><i class="fa-solid fa-play"></i> Start SEO Generation</button>
+                    <button type="button" id="seoPauseBtn" class="btn-action btn-pause" disabled><i class="fa-solid fa-pause"></i> <span id="seoPauseLabel">Pause</span></button>
+                    <button type="button" id="seoStopBtn" class="btn-action btn-danger" disabled><i class="fa-solid fa-stop"></i> Stop</button>
+                    <button id="retryFailedBtn" class="btn-action btn-warn" style="display: none;"><i class="fa-solid fa-rotate"></i> Retry Failed</button>
+                    <button id="clearAllBtn" class="btn-action btn-danger" style="display: none;"><i class="fa-solid fa-trash"></i> Clear All</button>
+                </div>
                 <div class="export-group">
                     <select id="csvPlatform" class="platform-select">
                         <option value="adobe">Adobe Stock CSV</option>
                         <option value="shutterstock">Shutterstock CSV</option>
                     </select>
-                    <button id="downloadCsvBtn" class="btn-export">📊 Export CSV</button>
-                </div>
+                    <button id="downloadCsvBtn" class="btn-export"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+                    </div>
             </div>
-
+            <div class="auto-bar">
+                <label class="switch"><input type="checkbox" id="seoAutoStart" ><span></span>Auto Start (upload করলেই)</label>
+                <label class="switch"><input type="checkbox" id="seoAutoRetry" checked><span></span>Auto Retry (fail হলে ১ বার)</label>
+            </div>
+            <div class="progress"><div id="seoProgress"></div></div>
             <p id="statusText" class="status-text"></p>
 
             <div class="preview-container">
                 <div id="fileList" class="file-list"></div>
             </div>
+            </section>
+
+            <section id="promptView" class="view" hidden>
+                <div class="hero">
+                    <h1><i class="fa-solid fa-wand-magic-sparkles"></i> Image to Prompt</h1>
+                    <p>ছবি আপলোড করুন, সেটিং বেছে নিন, তারপর Start চাপুন</p>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-card s1"><i class="fa-solid fa-images"></i><div><b id="pTotal">0</b><span>Total</span></div></div>
+                    <div class="stat-card s2"><i class="fa-solid fa-circle-check"></i><div><b id="pDone">0</b><span>Done</span></div></div>
+                    <div class="stat-card s3"><i class="fa-solid fa-hourglass-half"></i><div><b id="pWaiting">0</b><span>Waiting</span></div></div>
+                    <div class="stat-card s4"><i class="fa-solid fa-circle-xmark"></i><div><b id="pFailed">0</b><span>Failed</span></div></div>
+                </div>
+
+                <div id="pDropArea" class="drop-area">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>Drag &amp; Drop Images or Videos<br><span>Click to browse</span></p>
+                    <input type="file" id="pInput" accept=".jpg, .jpeg, .png, .webp, .ai, .eps, .mp4, .mov, .avi, .webm, .mkv" multiple hidden>
+                </div>
+
+                <div class="control-panel">
+                    <h3><i class="fa-solid fa-sliders"></i> Controls</h3>
+                    <div class="match-ctl">
+                        <label for="pMatch"><i class="fa-solid fa-code-compare"></i> Original ছবির সাথে মিল: <b id="pMatchVal">40%</b> <span>আলাদা: <b id="pDiffVal">60%</b></span></label>
+                        <input type="range" id="pMatch" min="10" max="90" step="5" value="40">
+                        <p id="pMatchHint"></p>
+                    </div>
+                    <div class="ctl-grid">
+                        <div class="ctl">
+                            <label for="pParallel"><i class="fa-solid fa-layer-group"></i> একবারে কয়টা: <b id="pParallelVal">2</b></label>
+                            <input type="range" id="pParallel" min="1" max="15" value="2">
+                        </div>
+                        <div class="ctl"><label for="pLength"><i class="fa-solid fa-ruler"></i> Prompt Length</label><select id="pLength"><option value="short">Short (30-50 words)</option><option value="medium" selected>Medium (60-120 words)</option><option value="long">Long (150-220 words)</option></select></div>
+                        <div class="ctl"><label for="pStyle"><i class="fa-solid fa-palette"></i> Prompt Style</label><select id="pStyle"><option value="auto" selected>Same as image</option><option value="photo">Photorealistic</option><option value="vector">Vector / Flat</option><option value="render">3D Render</option><option value="midjourney">Midjourney</option></select></div>
+                        <div class="ctl"><label for="pRetries"><i class="fa-solid fa-rotate"></i> Auto Retry</label><select id="pRetries"><option value="0">Off</option><option value="1" selected>1 time</option><option value="2">2 times</option><option value="3">3 times</option></select></div>
+                        <div class="ctl"><label for="pWait"><i class="fa-solid fa-clock"></i> Limit শেষ হলে অপেক্ষা</label><select id="pWait"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select></div>
+                        <div class="ctl switches">
+                            <label class="switch"><input type="checkbox" id="pAutoStart" ><span></span>Auto Start (upload করলেই)</label>
+                            <label class="switch"><input type="checkbox" id="pAutoResume" checked><span></span>Auto Resume (limit-এর পর)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="toolbar">
+                    <div class="group">
+                        <button type="button" id="pStartBtn" class="btn-action btn-main"><i class="fa-solid fa-play"></i> <span id="pStartLabel">Start</span></button>
+                        <button type="button" id="pPauseBtn" class="btn-action"><i class="fa-solid fa-pause"></i> Pause</button>
+                        <button type="button" id="pStopBtn" class="btn-action btn-danger"><i class="fa-solid fa-stop"></i> Stop</button>
+                        <button type="button" id="pRetryBtn" class="btn-action btn-warn" hidden><i class="fa-solid fa-rotate"></i> Retry Failed</button>
+                    </div>
+                    <div class="group">
+                        <button type="button" id="pCopyAllBtn" class="btn-action"><i class="fa-regular fa-copy"></i> Copy All</button>
+                        <button type="button" id="pDownloadBtn" class="btn-action"><i class="fa-solid fa-download"></i> Download TXT</button>
+                        <button type="button" id="pClearBtn" class="btn-action btn-danger"><i class="fa-solid fa-trash"></i> Clear All</button>
+                    </div>
+                </div>
+                <div class="progress"><div id="pProgress"></div></div>
+                <p id="pStatus" class="status-text"></p>
+
+                <div class="preview-container">
+                    <div id="pList" class="prompt-grid"></div>
+                </div>
+            </section>
         </main>
     </div>
 
-    <!-- ⏳ API Limit Auto-Wait & Auto-Resume Popup Modal -->
+    <!-- API Limit Auto-Wait & Auto-Resume Popup Modal -->
     <div id="limitPopupOverlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(5px); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
         <div style="background: #ffffff; max-width: 420px; width: 100%; border-radius: 16px; padding: 25px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3); border: 2px solid #f59e0b;">
             <div style="font-size: 42px; margin-bottom: 10px;">⏳</div>
-            <h3 style="margin: 0 0 10px; color: #1e293b; font-size: 20px;">API Limit শেষ হয়েছে!</h3>
+            <h3 style="margin: 0 0 10px; color: #1e293b; font-size: 20px;">সবগুলো API Key-এর লিমিট শেষ!</h3>
             <p style="color: #475569; font-size: 14px; line-height: 1.5; margin-bottom: 18px;">
-                আপনার দেওয়া সবগুলো API Key-এর লিমিট সাময়িকভাবে শেষ হয়ে গেছে। নতুন লিমিট আসার জন্য অপেক্ষা করা হচ্ছে, লিমিট আসলেই <b>অটোমেটিক আবার SEO শুরু হবে!</b>
+                আপনার দেওয়া সবগুলো API Key ও মডেলের লিমিট সাময়িকভাবে শেষ হয়ে গেছে। নতুন লিমিট আসার জন্য অপেক্ষা করা হচ্ছে, সময় শেষ হলেই <b>অটোমেটিক আবার SEO শুরু হবে!</b>
             </p>
             <div style="background: #fef3c7; color: #b45309; font-weight: 700; font-size: 16px; padding: 12px; border-radius: 10px; margin-bottom: 18px; border: 1px solid #fde68a;">
                 🔄 আবার শুরু হবে: <span id="limitCountdownText">45</span> সেকেন্ড পর...
@@ -162,7 +266,10 @@
         </div>
     </div>
 
-    <!-- index.html এর একদম নিচে এই লাইনটি ঠিক করে দিন -->
-<script src="script.js?v=4"></script>
+    <div id="apiAlert" class="api-alert" role="alert" hidden></div>
+    <script src="alerts.js?v=12"></script>
+    <script src="script.js?v=12"></script>
+    <script src="prompt.js?v=12"></script>
+    <script src="theme.js?v=12"></script>
 </body>
 </html>

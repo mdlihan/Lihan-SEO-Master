@@ -4,18 +4,21 @@ let settings = {
     apiKeys: [], 
     aiProvider: 'gemini', 
     aiModel: 'auto', 
+    customModel: '',
     imageType: 'Photography', 
     titleWords: 10, 
     descWords: 30, 
     tagCount: 25, 
-    batchSize: 4, 
+    batchSize: 2, 
     customPrompt: '' 
 };
 
 let filesData = [];
 let isProcessing = false;
 let stopRequested = false;
-let currentLoadedProvider = 'gemini'; // Kon provider-er key box-e ache ta track korbe
+let isPaused = false;
+let seoAbort = new AbortController();
+let currentLoadedProvider = 'gemini';
 
 const dropArea = document.getElementById('dropArea');
 const imageInput = document.getElementById('imageInput');
@@ -23,21 +26,28 @@ const fileList = document.getElementById('fileList');
 const statusText = document.getElementById('statusText');
 const apiKeysContainer = document.getElementById('apiKeysContainer');
 const liveApiKeyStatus = document.getElementById('liveApiKeyStatus');
+const customModelInput = document.getElementById('customModelInput');
 
+// আপনার টেস্টে সবার আগে পাস করা মডেলগুলো ক্রমানুসারে সাজানো
 const providerModels = {
-   gemini: [
-    { value: 'auto', label: '⚡ Auto (Smart Fallback)' },
-    { value: 'gemini-3.1-flash-lite', label: 'Model 1 :Gemini 3.1 Flash-Lite' },
-    { value: 'gemini-flash', label: 'Model 2 :Gemini Flash (Latest)' },
-    { value: 'gemini-2.5-flash', label: 'Model 3 :Gemini 2.5 Flash' },
-    { value: 'gemini-2.5-flash-lite', label: 'Model 4 :Gemini 2.5 Flash-Lite' }
-],
+    gemini: [
+        { value: 'auto', label: '⚡ Auto (Smart 7-Model Fallback)' },
+        { value: 'gemini-flash-lite-latest', label: 'Model 1: Gemini Flash-Lite Latest (Fastest)' },
+        { value: 'gemini-2.5-flash', label: 'Model 2: Gemini 2.5 Flash' },
+        { value: 'gemini-3.5-flash-lite', label: 'Model 3: Gemini 3.5 Flash-Lite' },
+        { value: 'gemini-3-flash-preview', label: 'Model 4: Gemini 3 Flash Preview' },
+        { value: 'gemini-3.5-flash', label: 'Model 5: Gemini 3.5 Flash' },
+        { value: 'gemini-3.6-flash', label: 'Model 6: Gemini 3.6 Flash' },
+        { value: 'gemini-robotics-er-2-preview', label: 'Model 7: Gemini Robotics ER-2' },
+        { value: 'custom', label: '✏️ Custom Model Name...' }
+    ],
     mistral: [
-    { value: 'auto', label: '⚡ Auto (Pixtral Fallback)' },
-    { value: 'pixtral-12b', label: 'Model 1 :Pixtral 12B' },
-    { value: 'pixtral-12b-2409', label: 'Model 2 :Pixtral 12B 2409' },
-    { value: 'pixtral-large-latest', label: 'Model 3 :Pixtral Large (Latest)' }
-]
+        { value: 'auto', label: '⚡ Auto (Smart Pixtral Rotation)' },
+        { value: 'pixtral-12b-2409', label: 'Model 1: Pixtral 12B (2409)' },
+        { value: 'pixtral-12b', label: 'Model 2: Pixtral 12B' },
+        { value: 'pixtral-large-latest', label: 'Model 3: Pixtral Large (Latest)' },
+        { value: 'custom', label: '✏️ Custom Model Name...' }
+    ]
 };
 
 function populateModels(provider) {
@@ -51,18 +61,27 @@ function populateModels(provider) {
         opt.textContent = m.label;
         aiModelSelect.appendChild(opt);
     });
+    toggleCustomModelBox();
 }
 
-// Box-e thaka key-gulo sothik provider-er array-te save korbe
+function toggleCustomModelBox() {
+    const aiModelSelect = document.getElementById('aiModel');
+    if (!customModelInput || !aiModelSelect) return;
+    if (aiModelSelect.value === 'custom') {
+        customModelInput.style.display = 'block';
+        customModelInput.value = settings.customModel || '';
+    } else {
+        customModelInput.style.display = 'none';
+    }
+}
+
 function saveCurrentInputsToProvider(providerName) {
     const currentInputs = document.querySelectorAll('.api-key-input');
-    // যেকোনো বাড়তি স্পেস বা কোটেশন অটোমেটিক পরিষ্কার করবে
     const currentKeys = Array.from(currentInputs)
         .map(inp => inp.value.replace(/['"\s]+/g, '').trim())
         .filter(v => v);
     
     if (providerName === 'mistral') {
-        // Mistral-এর ঘরে ভুলে Gemini Key (AIza...) থাকলে তা বাদ দিয়ে দেবে
         settings.mistralKeys = currentKeys.filter(k => !k.startsWith('AIza'));
     } else {
         settings.geminiKeys = currentKeys;
@@ -103,7 +122,7 @@ function createApiKeyRow(val = '', provider = 'gemini') {
     div.style.gap = '8px';
     div.style.marginBottom = '10px';
 
-    const placeholderText = provider === 'mistral' ? 'Mistral API Key' : 'Gemini API Key';
+    const placeholderText = provider === 'mistral' ? 'Mistral API Key' : 'Gemini API Key (AIzaSy...)';
 
     div.innerHTML = `
     <div style="position: relative; flex-grow: 1;">
@@ -177,27 +196,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const savedSettings = localStorage.getItem('stockSeoSettingsProMax');
     if (savedSettings) {
-        settings = { ...settings, ...JSON.parse(savedSettings) };
-        if (settings.apiKeys && settings.apiKeys.length > 0 && (!settings.geminiKeys || settings.geminiKeys.length === 0)) {
-            settings.geminiKeys = [...settings.apiKeys];
-        }
+        try {
+            settings = { ...settings, ...JSON.parse(savedSettings) };
+            if (settings.apiKeys && settings.apiKeys.length > 0 && (!settings.geminiKeys || settings.geminiKeys.length === 0)) {
+                settings.geminiKeys = [...settings.apiKeys];
+            }
+        } catch (e) {}
     }
 
     currentLoadedProvider = settings.aiProvider || 'gemini';
 
     const aiProviderEl = document.getElementById('aiProvider');
+    const aiModelEl = document.getElementById('aiModel');
+
     if (aiProviderEl) {
         aiProviderEl.value = currentLoadedProvider;
         populateModels(currentLoadedProvider);
 
         aiProviderEl.addEventListener('change', (e) => {
-            // Age purono provider-er key save korbe, tarpor notun provider load korbe
             saveCurrentInputsToProvider(currentLoadedProvider);
-            
             const newProvider = e.target.value;
             settings.aiProvider = newProvider;
-            settings.aiModel = 'auto'; // Provider change korle model auto-te reset hobe
-            
+            settings.aiModel = 'auto';
             populateModels(newProvider);
             renderApiKeysForProvider(newProvider);
             localStorage.setItem('stockSeoSettingsProMax', JSON.stringify(settings));
@@ -206,15 +226,19 @@ document.addEventListener('DOMContentLoaded', () => {
         populateModels('gemini');
     }
 
+    if (aiModelEl) {
+        aiModelEl.addEventListener('change', toggleCustomModelBox);
+    }
+
     const selectElements = ['imageType', 'aiModel', 'csvPlatform'];
     selectElements.forEach(id => {
         const el = document.getElementById(id);
         if (el && settings[id]) {
-            // Check if saved model exists in current provider dropdown
             const optionExists = Array.from(el.options).some(opt => opt.value === settings[id]);
-            el.value = optionExists ? settings[id] : el.options[0]?.value;
+            el.value = optionExists ? settings[id] : 'auto';
         }
     });
+    toggleCustomModelBox();
 
     ['titleWords', 'descWords', 'tagCount', 'batchSize'].forEach(id => {
         const el = document.getElementById(id);
@@ -254,6 +278,8 @@ if(settingsForm) {
         settings.aiProvider = activeProvider;
         const imgTypeEl = document.getElementById('imageType'); if(imgTypeEl) settings.imageType = imgTypeEl.value;
         const aiModelEl = document.getElementById('aiModel'); if(aiModelEl) settings.aiModel = aiModelEl.value;
+        if (customModelInput) settings.customModel = customModelInput.value.trim();
+
         const titleEl = document.getElementById('titleWords'); if(titleEl) settings.titleWords = parseInt(titleEl.value);
         const descEl = document.getElementById('descWords'); if(descEl) settings.descWords = parseInt(descEl.value);
         const tagEl = document.getElementById('tagCount'); if(tagEl) settings.tagCount = parseInt(tagEl.value);
@@ -343,7 +369,7 @@ async function compressImage(file) {
                 const ctx = canvas.getContext('2d');
                 ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, width, height); 
                 ctx.drawImage(img, 0, 0, width, height);
-                canvas.toBlob((blob) => resolve(blob ? new File([blob], file.name + ".jpg", { type: 'image/jpeg' }) : file), 'image/jpeg', 0.6);
+                canvas.toBlob((blob) => resolve(blob ? new File([blob], file.name + ".jpg", { type: 'image/jpeg' }) : file), 'image/jpeg', 0.65);
             };
             img.onerror = () => resolve(file);
             img.src = e.target.result;
@@ -392,6 +418,7 @@ async function handleFiles(filesArray) {
             sizeInfo: compressedSizeStr, 
             status: 'pending', 
             usedKeyInfo: '',
+            errorReason: '',
             seo: { title: '', description: '', tags: [] }
         });
     }
@@ -399,12 +426,14 @@ async function handleFiles(filesArray) {
     if(statusText) statusText.textContent = "";
     if(startBtn) startBtn.disabled = false;
     updateCounters(); renderFileList();
+    if (document.getElementById('seoAutoStart')?.checked && !isProcessing) document.getElementById('startProcessBtn').click();
 }
 
 function updateCounters() {
     const totalCount = document.getElementById('totalCount');
     const doneCount = document.getElementById('doneCount');
     const failCount = document.getElementById('failCount');
+    const clearAllBtn = document.getElementById('clearAllBtn');
     
     if(totalCount) totalCount.textContent = filesData.length;
     if(doneCount) doneCount.textContent = filesData.filter(f => f.status === 'success').length;
@@ -412,17 +441,38 @@ function updateCounters() {
     const failCountNum = filesData.filter(f => f.status === 'failed').length;
     const pendingCountNum = filesData.filter(f => f.status === 'pending').length;
     if(failCount) failCount.textContent = failCountNum;
+
+    const finished = filesData.length - filesData.filter(f => f.status === 'pending' || f.status === 'processing').length;
+    document.getElementById('waitingCount').textContent = filesData.length - finished;
+    document.getElementById('seoProgress').style.width = filesData.length ? `${Math.round(finished / filesData.length * 100)}%` : '0%';
+    document.getElementById('seoPauseBtn').disabled = !isProcessing;
+    document.getElementById('seoStopBtn').disabled = !isProcessing;
+    document.getElementById('seoPauseLabel').textContent = isPaused ? 'Resume' : 'Pause';
     
     const retryBtn = document.getElementById('retryFailedBtn');
     const startBtn = document.getElementById('startProcessBtn');
     if (retryBtn) { retryBtn.style.display = failCountNum > 0 && !isProcessing ? 'inline-block' : 'none'; retryBtn.disabled = false; }
+    if (clearAllBtn) { clearAllBtn.style.display = filesData.length > 0 && !isProcessing ? 'inline-block' : 'none'; }
     if (startBtn && !isProcessing) startBtn.disabled = (pendingCountNum === 0 && failCountNum > 0);
 }
+
+window.copyFieldText = (id, field, btnEl) => {
+    const item = filesData.find(f => f.id === id);
+    if (!item) return;
+    const textToCopy = field === 'tags' ? (item.seo.tags || []).join(', ') : (item.seo[field] || '');
+    navigator.clipboard.writeText(textToCopy);
+    const oldText = btnEl.innerHTML;
+    btnEl.innerHTML = '✅ Copied';
+    setTimeout(() => { btnEl.innerHTML = oldText; }, 1500);
+};
 
 function renderFileList() {
     if(!fileList) return;
     fileList.innerHTML = '';
-    filesData.forEach(item => {
+    filesData.forEach(item => fileList.appendChild(buildFileItem(item)));
+}
+
+function buildFileItem(item) {
         const ext = item.originalName.split('.').pop().toLowerCase();
         
         let thumbHtml = '';
@@ -438,10 +488,28 @@ function renderFileList() {
         div.id = `item-${item.id}`;
         
         let contentHtml = item.status === 'success' || item.status === 'failed' ? `
-            <div class="field-wrapper"><label class="field-label">📌 Title:</label><input type="text" class="edit-input" value="${(item.seo.title || '').replace(/"/g, '&quot;')}" onchange="updateData(${item.id}, 'title', this.value)"></div>
-            <div class="field-wrapper"><label class="field-label">📝 Description:</label><textarea class="edit-textarea" rows="2" onchange="updateData(${item.id}, 'description', this.value)">${item.seo.description || ''}</textarea></div>
-            <div class="field-wrapper"><label class="field-label">🏷️ Keywords / Tags <span class="tag-counter">(${tagCountNum} tags)</span>:</label><input type="text" class="edit-input" value="${(item.seo.tags || []).join(', ')}" onchange="updateData(${item.id}, 'tags', this.value)"></div>` 
-            : `<p style="color:#64748b; font-size:13px; margin:0;">Awaiting Processing...</p>`;
+            ${item.status === 'failed' && item.errorReason ? `<div style="color:#dc2626; font-size:12px; margin-bottom:6px; background:#fef2f2; padding:5px 8px; border-radius:5px;">⚠️ ${item.errorReason}</div>` : ''}
+            <div class="field-wrapper">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label class="field-label">📌 Title:</label>
+                    <button type="button" onclick="copyFieldText(${item.id}, 'title', this)" style="background:none; border:none; color:#0284c7; cursor:pointer; font-size:11px; font-weight:600;">📋 Copy</button>
+                </div>
+                <input type="text" class="edit-input" value="${(item.seo.title || '').replace(/"/g, '&quot;')}" onchange="updateData(${item.id}, 'title', this.value)">
+            </div>
+            <div class="field-wrapper">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label class="field-label">📝 Description:</label>
+                    <button type="button" onclick="copyFieldText(${item.id}, 'description', this)" style="background:none; border:none; color:#0284c7; cursor:pointer; font-size:11px; font-weight:600;">📋 Copy</button>
+                </div>
+                <textarea class="edit-textarea" rows="2" onchange="updateData(${item.id}, 'description', this.value)">${item.seo.description || ''}</textarea></div>
+            <div class="field-wrapper">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label class="field-label">🏷️ Keywords / Tags <span class="tag-counter">(${tagCountNum} tags)</span>:</label>
+                    <button type="button" onclick="copyFieldText(${item.id}, 'tags', this)" style="background:none; border:none; color:#0284c7; cursor:pointer; font-size:11px; font-weight:600;">📋 Copy</button>
+                </div>
+                <input type="text" class="edit-input" value="${(item.seo.tags || []).join(', ')}" onchange="updateData(${item.id}, 'tags', this.value)">
+            </div>` 
+            : `<p style="color:#64748b; font-size:13px; margin:0;">${item.status === 'processing' ? '⚡ Generating high-ranking SEO...' : 'Awaiting Processing...'}</p>`;
 
         const keyBadgeHtml = item.usedKeyInfo ? `<span style="background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:10px; font-size:11px; margin-left:8px; font-weight:600;">🔑 ${item.usedKeyInfo}</span>` : '';
 
@@ -450,8 +518,7 @@ function renderFileList() {
                 <div class="item-header"><span>${item.originalName} ${keyBadgeHtml}</span><span class="item-status ${item.status === 'success' ? 'status-success' : item.status === 'failed' ? 'status-failed' : ''}" id="status-${item.id}">${item.status === 'failed' ? 'FAILED (Click Retry)' : item.status.toUpperCase()}</span></div>
                 <div class="file-meta-info">📦 ${item.sizeInfo}</div>${contentHtml}
             </div><button class="remove-item" onclick="removeItem(${item.id})">✖</button>`;
-        fileList.appendChild(div);
-    });
+        return div;
 }
 
 window.updateData = (id, field, value) => {
@@ -460,13 +527,25 @@ window.updateData = (id, field, value) => {
 };
 window.removeItem = (id) => { filesData = filesData.filter(f => f.id !== id); updateCounters(); renderFileList(); };
 
+const clearAllBtn = document.getElementById('clearAllBtn');
+if (clearAllBtn) {
+    clearAllBtn.addEventListener('click', () => {
+        if (isProcessing) return;
+        filesData = [];
+        updateCounters();
+        renderFileList();
+        if (statusText) statusText.textContent = '';
+    });
+}
+
 function renderSpecificItem(item) {
     const div = document.getElementById(`item-${item.id}`);
     if(!div) return renderFileList();
     div.className = `file-item ${item.status}`;
     const statusSpan = document.getElementById(`status-${item.id}`);
     if(statusSpan) { statusSpan.textContent = item.status === 'failed' ? "FAILED (Click Retry)" : item.status.toUpperCase(); statusSpan.className = `item-status ${item.status === 'success' ? 'status-success' : item.status === 'failed' ? 'status-failed' : ''}`; }
-    if(item.status === 'success' || item.status === 'failed') renderFileList(); 
+    // শুধু এই কার্ডটাই বদলাবে, তাই scroll লাফ দেবে না
+    if (item.status === 'success' || item.status === 'failed') div.replaceWith(buildFileItem(item));
 }
 
 function showLimitWaitPopup(seconds = 45) {
@@ -508,31 +587,48 @@ function showLimitWaitPopup(seconds = 45) {
 
 async function processQueue(filesToProcess) {
     stopRequested = false;
+    isPaused = false;
+    seoAbort = new AbortController();
+    filesToProcess.forEach(f => { f.tries = 0; });
+    updateCounters();
     saveCurrentInputsToProvider(currentLoadedProvider);
 
     const activeProvider = document.getElementById('aiProvider')?.value || settings.aiProvider || 'gemini';
-    const selectedModel = document.getElementById('aiModel')?.value || 'auto';
-    const CONCURRENT_UPLOADS = parseInt(document.getElementById('batchSize')?.value || settings.batchSize || 4);
+    let selectedModel = document.getElementById('aiModel')?.value || 'auto';
+    if (selectedModel === 'custom' && customModelInput && customModelInput.value.trim() !== '') {
+        selectedModel = customModelInput.value.trim();
+    }
+
+    const CONCURRENT_UPLOADS = parseInt(document.getElementById('batchSize')?.value || settings.batchSize || 2);
 
     let queue = [...filesToProcess];
 
     while (queue.length > 0 && !stopRequested) {
+        while (isPaused && !stopRequested) await new Promise(r => setTimeout(r, 200));
+        if (stopRequested) break;
         saveCurrentInputsToProvider(currentLoadedProvider);
         const keysToSend = activeProvider === 'mistral' ? settings.mistralKeys : settings.geminiKeys;
         const batch = queue.slice(0, CONCURRENT_UPLOADS);
 
-        if(statusText) statusText.textContent = `Processing ${batch.length} files with ${activeProvider.toUpperCase()}... ⚡`;
+        if(statusText) statusText.textContent = `Processing ${batch.length} files with ${activeProvider.toUpperCase()} (${selectedModel === 'auto' ? 'Auto Smart Fallback' : selectedModel})... ⚡`;
 
         const batchStatEl = document.getElementById('batchCountStatas');
         if(batchStatEl) batchStatEl.innerHTML = batch.length;
 
         let rateLimitHitInBatch = false;
 
-        await Promise.all(batch.map(async (item) => {
+        await Promise.all(batch.map(async (item, idx) => {
+            // একসাথে সব রিকোয়েস্ট গিয়ে যাতে 429 না খায় সেজন্য ৩৫০ মিলিসেকেন্ডের গ্যাপ
+            if (idx > 0) await new Promise(r => setTimeout(r, idx * 350));
+
+            if (stopRequested) return;
             item.status = 'processing'; 
             renderSpecificItem(item);
 
             try {
+                const isCustomEnabled = document.getElementById('enableCustomPrompt')?.checked;
+                const liveCustomPrompt = isCustomEnabled ? (document.getElementById('customPrompt')?.value || '') : '';
+
                 const formData = new FormData();
                 formData.append('image', item.file); 
                 formData.append('originalName', item.originalName); 
@@ -543,11 +639,9 @@ async function processQueue(filesToProcess) {
                 formData.append('titleWords', document.getElementById('titleWords')?.value || settings.titleWords);
                 formData.append('descWords', document.getElementById('descWords')?.value || settings.descWords);
                 formData.append('tagCount', document.getElementById('tagCount')?.value || settings.tagCount);
-                const isCustomEnabled = document.getElementById('enableCustomPrompt')?.checked;
-                const liveCustomPrompt = isCustomEnabled ? (document.getElementById('customPrompt')?.value || '') : '';
                 formData.append('customPrompt', liveCustomPrompt);
 
-                const response = await fetch('/api/generate-seo', { method: 'POST', body: formData });
+                const response = await fetch('/api/generate-seo', { method: 'POST', body: formData, signal: seoAbort.signal });
                 const data = await response.json();
                 
                 if (response.ok && data.title) { 
@@ -557,11 +651,13 @@ async function processQueue(filesToProcess) {
                         tags: Array.isArray(data.tags) ? data.tags : []
                     };
                     item.status = 'success'; 
+                    item.errorReason = '';
 
                     if (data.usedKeyNumber) {
-                        item.usedKeyInfo = `Key #${data.usedKeyNumber}`;
+                        const modelBadge = data.usedModel ? ` • ${data.usedModel}` : '';
+                        item.usedKeyInfo = `Key #${data.usedKeyNumber} (${data.usedKeyHint})${modelBadge}`;
                         if (liveApiKeyStatus) {
-                            liveApiKeyStatus.innerHTML = `🔑 Using Key #${data.usedKeyNumber} (${data.usedKeyHint})`;
+                            liveApiKeyStatus.innerHTML = `🔑 Key #${data.usedKeyNumber} (${data.usedKeyHint})${modelBadge}`;
                             liveApiKeyStatus.style.background = '#dcfce7';
                             liveApiKeyStatus.style.color = '#15803d';
                         }
@@ -569,13 +665,22 @@ async function processQueue(filesToProcess) {
                 } else if (response.status === 429) {
                     rateLimitHitInBatch = true;
                     item.status = 'pending';
+                } else if (document.getElementById('seoAutoRetry')?.checked && item.tries < 1) {
+                    item.tries++;
+                    item.status = 'pending';
                 } else { 
                     console.error("SEO Error Details:", data);
                     item.status = 'failed'; 
+                    item.errorReason = data.details || data.error || 'Failed to generate SEO';
                 }
             } catch (error) { 
-                console.error("Network Error:", error);
-                item.status = 'failed'; 
+                if (stopRequested) {
+                    item.status = 'pending';
+                } else {
+                    console.error("Network Error:", error);
+                    item.status = 'failed'; 
+                    item.errorReason = 'Network connection error';
+                }
             }
             
             updateCounters(); 
@@ -586,7 +691,7 @@ async function processQueue(filesToProcess) {
 
         if (rateLimitHitInBatch && queue.length > 0) {
             if (liveApiKeyStatus) {
-                liveApiKeyStatus.innerHTML = `⏳ All Keys Limit Reached (Waiting...)`;
+                liveApiKeyStatus.innerHTML = `⏳ All Keys & Models Limit Reached (Waiting...)`;
                 liveApiKeyStatus.style.background = '#fef3c7';
                 liveApiKeyStatus.style.color = '#b45309';
             }
@@ -627,7 +732,7 @@ if(startProcessBtn) {
         updateCounters(); renderFileList();
         if(statusText) {
             statusText.textContent = stopRequested 
-                ? "⏹️ Processing paused by user." 
+                ? "⏹️ Stopped." 
                 : (filesData.filter(f => f.status === 'failed').length === 0 ? "✅ All files processed successfully!" : `⚠️ Finished with errors. Click 'Retry Failed'.`);
         }
     });
@@ -640,7 +745,7 @@ if(retryFailedBtn) {
         let failedFiles = filesData.filter(f => f.status === 'failed');
         if (failedFiles.length === 0) return;
 
-        failedFiles.forEach(f => f.status = 'pending');
+        failedFiles.forEach(f => { f.status = 'pending'; f.errorReason = ''; });
         renderFileList();
 
         isProcessing = true; 
@@ -668,3 +773,24 @@ if(downloadCsvBtn) {
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `${p}_seo_data.csv`; a.click();
     });
 }
+// ===== Pause / Stop =====
+document.getElementById('seoPauseBtn').addEventListener('click', () => {
+    isPaused = !isPaused;
+    statusText.textContent = isPaused ? '⏸️ Paused. চলমান ফাইলগুলো শেষ হবে, নতুন কোনোটা শুরু হবে না।' : 'Resumed...';
+    updateCounters();
+});
+document.getElementById('seoStopBtn').addEventListener('click', () => {
+    stopRequested = true;
+    isPaused = false;
+    seoAbort.abort();
+    updateCounters();
+});
+['seoAutoStart', 'seoAutoRetry'].forEach(id => {
+    const el = document.getElementById(id);
+    try {
+        const saved = localStorage.getItem(id);
+        if (saved !== null) el.checked = saved === '1';
+        el.addEventListener('change', () => localStorage.setItem(id, el.checked ? '1' : '0'));
+    } catch (e) {}
+});
+updateCounters();

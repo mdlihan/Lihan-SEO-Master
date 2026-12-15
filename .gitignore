@@ -1,0 +1,7 @@
+node_modules/
+uploads/
+.env
+node_modules/
+uploads/
+backup-*/
+.env
