@@ -324,60 +324,6 @@ function formatBytes(bytes) {
     return parseFloat((bytes / Math.pow(1024, i)).toFixed(2)) + ' ' + ['Bytes', 'KB', 'MB', 'GB'][i];
 }
 
-async function compressImage(file) {
-    return new Promise((resolve) => {
-        const ext = file.name.split('.').pop().toLowerCase();
-        const isVideo = ['mp4', 'mov', 'avi', 'webm', 'mkv'].includes(ext);
-        if (isVideo) return resolve(file); 
-
-        const isVector = ['eps', 'ai'].includes(ext);
-        if (isVector) {
-            const reader = new FileReader();
-            const slice = file.slice(0, 5 * 1024 * 1024); 
-            reader.onload = (e) => {
-                const content = e.target.result;
-                const match = content.match(/<xapGImg:image>(.*?)<\/xapGImg:image>/s) || content.match(/<xmpGImg:image>(.*?)<\/xmpGImg:image>/s);
-                if (match && match[1]) {
-                    try {
-                        const base64Data = match[1].replace(/&#xA;/g, '').replace(/\s/g, '');
-                        const byteString = atob(base64Data);
-                        const ab = new ArrayBuffer(byteString.length);
-                        const ia = new Uint8Array(ab);
-                        for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
-                        const blob = new Blob([ab], { type: 'image/jpeg' });
-                        resolve(new File([blob], file.name + ".jpg", { type: 'image/jpeg' }));
-                    } catch(err) { resolve(file); }
-                } else { resolve(file); }
-            };
-            reader.onerror = () => resolve(file);
-            reader.readAsText(slice);
-            return;
-        }
-
-        if (file.size < 150 * 1024 || ext === 'svg') return resolve(file);
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                let width = img.width, height = img.height;
-                const MAX = 800; 
-                if (width > height && width > MAX) { height = Math.round((height * MAX) / width); width = MAX; } 
-                else if (height > MAX) { width = Math.round((width * MAX) / height); height = MAX; }
-                canvas.width = width; canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, width, height); 
-                ctx.drawImage(img, 0, 0, width, height);
-                canvas.toBlob((blob) => resolve(blob ? new File([blob], file.name + ".jpg", { type: 'image/jpeg' }) : file), 'image/jpeg', 0.65);
-            };
-            img.onerror = () => resolve(file);
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-    });
-}
-
 ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(e => {
     document.body.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); });
     if(dropArea) dropArea.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); });
@@ -403,6 +349,7 @@ async function handleFiles(filesArray) {
 
     for (let i = 0; i < filesArray.length; i++) {
         const file = filesArray[i];
+        if (statusText) statusText.textContent = `⏳ ফাইল প্রস্তুত হচ্ছে ${i + 1}/${filesArray.length}...`;
         let fileToUpload = await compressImage(file);
         let url = URL.createObjectURL(fileToUpload);
         
@@ -413,6 +360,7 @@ async function handleFiles(filesArray) {
         filesData.push({
             id: Date.now() + Math.random(), 
             file: fileToUpload, 
+            original: file,
             originalName: file.name, 
             url: url,
             sizeInfo: compressedSizeStr, 
@@ -421,6 +369,7 @@ async function handleFiles(filesArray) {
             errorReason: '',
             seo: { title: '', description: '', tags: [] }
         });
+        if (i % 20 === 19) updateCounters();
     }
     
     if(statusText) statusText.textContent = "";
@@ -476,10 +425,10 @@ function buildFileItem(item) {
         const ext = item.originalName.split('.').pop().toLowerCase();
         
         let thumbHtml = '';
-        if (['mp4', 'mov', 'avi', 'webm', 'mkv'].includes(ext)) {
-            thumbHtml = `<video src="${item.url}" style="width:100%; height:100%; object-fit:cover;" muted loop playsinline></video>`;
+        if (['mp4', 'mov', 'avi', 'webm', 'mkv'].includes(ext) && !item.file.videoFrames) {
+            thumbHtml = `<video src="${item.url}" style="width:100%; height:100%; object-fit:cover;" muted playsinline preload="metadata"></video>`;
         } else {
-            thumbHtml = `<img src="${item.url}" style="width:100%; height:100%; object-fit:cover;">`;
+            thumbHtml = `<img src="${item.url}" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover;">`;
         }
         
         const tagCountNum = item.seo.tags ? item.seo.tags.length : 0;
@@ -525,12 +474,13 @@ window.updateData = (id, field, value) => {
     const item = filesData.find(f => f.id === id);
     if (item) { field === 'tags' ? item.seo.tags = value.split(',').map(t => t.trim()).filter(t => t) : item.seo[field] = value; renderFileList(); }
 };
-window.removeItem = (id) => { filesData = filesData.filter(f => f.id !== id); updateCounters(); renderFileList(); };
+window.removeItem = (id) => { const gone = filesData.find(f => f.id === id); if (gone) URL.revokeObjectURL(gone.url); filesData = filesData.filter(f => f.id !== id); updateCounters(); renderFileList(); };
 
 const clearAllBtn = document.getElementById('clearAllBtn');
 if (clearAllBtn) {
     clearAllBtn.addEventListener('click', () => {
         if (isProcessing) return;
+        filesData.forEach(f => URL.revokeObjectURL(f.url));
         filesData = [];
         updateCounters();
         renderFileList();
@@ -632,6 +582,7 @@ async function processQueue(filesToProcess) {
                 const formData = new FormData();
                 formData.append('image', item.file); 
                 formData.append('originalName', item.originalName); 
+                if (item.file.videoFrames) formData.append('videoFrames', '1');
                 formData.append('aiProvider', activeProvider);
                 formData.append('apiKeys', keysToSend.join(','));
                 formData.append('imageType', document.getElementById('imageType')?.value || settings.imageType);

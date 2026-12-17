@@ -8,7 +8,7 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;600&display=swap">
-    <link rel="stylesheet" href="style.css?v=13">
+    <link rel="stylesheet" href="style.css?v=15">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
@@ -172,6 +172,19 @@
                 <label class="switch"><input type="checkbox" id="seoAutoStart" ><span></span>Auto Start (upload করলেই)</label>
                 <label class="switch"><input type="checkbox" id="seoAutoRetry" checked><span></span>Auto Retry (fail হলে ১ বার)</label>
             </div>
+            <div class="meta-box">
+                <h3><i class="fa-solid fa-tags"></i> Metadata সহ ছবি ডাউনলোড</h3>
+                <p>SEO তৈরি হওয়ার পর Title, Description ও Keywords সরাসরি ছবির ভেতরে বসিয়ে ZIP করে দেবে (JPG ও PNG-তে)।</p>
+                <div class="meta-row">
+                    <label class="switch"><input type="checkbox" id="metaRename"><span></span>Title দিয়ে ফাইলের নাম বদলান</label>
+                    <label class="meta-size">প্রতি ZIP:
+                        <select id="metaPartSize"><option value="0" selected>সীমা নেই (একটাই ZIP)</option><option value="100">100 MB</option><option value="300">300 MB</option><option value="1000">1 GB</option></select>
+                    </label>
+                    <button type="button" id="metaDownloadBtn" class="btn-action btn-main"><i class="fa-solid fa-file-zipper"></i> Create ZIP with Metadata</button>
+                </div>
+                <p id="metaStatus" class="meta-status"></p>
+                <div id="metaLinks" class="meta-links"></div>
+            </div>
             <div class="progress"><div id="seoProgress"></div></div>
             <p id="statusText" class="status-text"></p>
 
@@ -267,9 +280,12 @@
     </div>
 
     <div id="apiAlert" class="api-alert" role="alert" hidden></div>
-    <script src="alerts.js?v=13"></script>
-    <script src="script.js?v=13"></script>
-    <script src="prompt.js?v=13"></script>
-    <script src="theme.js?v=13"></script>
+    <script src="media.js?v=15"></script>
+    <script src="alerts.js?v=15"></script>
+    <script src="script.js?v=15"></script>
+    <script src="prompt.js?v=15"></script>
+    <script src="theme.js?v=15"></script>
+    <script src="meta.js?v=15"></script>
+    <script src="export.js?v=15"></script>
 </body>
 </html>

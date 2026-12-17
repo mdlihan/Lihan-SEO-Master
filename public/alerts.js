@@ -68,8 +68,15 @@
         });
     }
 
+    const MAX_UPLOAD = 30 * 1024 * 1024; // server-এর সীমার সাথে মিল
     window.fetch = async (url, options) => {
         if (url !== '/api/generate-seo') return realFetch(url, options);
+        const sending = options && options.body && options.body.get && options.body.get('image');
+        if (sending && sending.size > MAX_UPLOAD) {
+            const message = 'ফাইলটা অনেক বড় এবং ব্রাউজারে ছোট preview বানানো যায়নি। ভিডিও হলে MP4 (H.264) করে দিন।';
+            show({ title: '⚠️ ফাইল বড় (৩০MB-এর বেশি)', note: message });
+            return new Response(JSON.stringify({ error: 'ফাইল বড় (৩০MB-এর বেশি)', details: message }), { status: 413, headers: { 'Content-Type': 'application/json' } });
+        }
         try {
             const response = await realFetch(url, options);
             response.clone().json().then(data => inspect(response, data)).catch(() => {

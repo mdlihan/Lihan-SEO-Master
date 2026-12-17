@@ -20,7 +20,7 @@ if (!fs.existsSync('uploads')) {
     fs.mkdirSync('uploads'); 
 }
 
-const upload = multer({ dest: 'uploads/' });
+const upload = multer({ dest: 'uploads/', limits: { fileSize: 30 * 1024 * 1024, files: 1 } });
 
 // আপনার টেস্টে ১০০% পাস করা মডেলগুলো (সবচেয়ে ফাস্ট ও বেশি কোটার মডেল সবার আগে)
 const WORKING_GEMINI_MODELS = [
@@ -307,6 +307,10 @@ YEAR RULE (overrides every other rule above): if the reference shows a year, suc
 Output STRICTLY in valid JSON format with exactly two keys: "prompt", and "years" (an array of the years visible in the reference, or [] if there are none). No markdown or extra text.`;
         }
 
+        if (req.body.videoFrames === '1') {
+            prompt += `\nNOTE: This image is a strip of 3 frames (start, middle, end) taken from ONE video clip. Treat it as a single video and describe the video as a whole, not as a collage or a series of photos.`;
+        }
+
         let imagePart = null;
         if (!isVideo && fileToProcess && fs.existsSync(fileToProcess)) {
             imagePart = fileToGenerativePart(fileToProcess, ext);
@@ -515,6 +519,12 @@ Output STRICTLY in valid JSON format with exactly two keys: "prompt", and "years
             try { fs.unlinkSync(fileToProcess); } catch(e) {}
         }
     }
+});
+
+// ফাইল বেশি বড় হলে পরিষ্কার বার্তা
+app.use((err, req, res, next) => {
+    if (err && err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'ফাইল বড় (৩০MB-এর বেশি)', details: 'ফাইলটা ছোট করে দিন।' });
+    res.status(500).json({ error: err ? err.message : 'Server error' });
 });
 
 const PORT = process.env.PORT || 3000;

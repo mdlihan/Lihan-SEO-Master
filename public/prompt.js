@@ -34,6 +34,7 @@
         form.append('apiKeys', keys.join(','));
         form.append('aiModel', model);
         form.append('mode', 'prompt');
+        if (item.file.videoFrames) form.append('videoFrames', '1');
         form.append('promptLength', $('pLength').value);
         form.append('promptStyle', $('pStyle').value);
         form.append('matchLevel', $('pMatch').value);
@@ -81,9 +82,9 @@
 
     function fillCard(card, item) {
         const busy = item.status === 'processing';
-        const media = VIDEO_EXT.includes(item.name.split('.').pop().toLowerCase())
-            ? `<video src="${item.url}" muted controls playsinline></video>`
-            : `<img src="${item.url}" alt="">`;
+        const media = VIDEO_EXT.includes(item.name.split('.').pop().toLowerCase()) && !item.file.videoFrames
+            ? `<video src="${item.url}" muted controls playsinline preload="metadata"></video>`
+            : `<img src="${item.url}" alt="" loading="lazy" decoding="async">`;
         card.innerHTML = `
             <div class="prompt-media">${media}</div>
             <div class="prompt-body">

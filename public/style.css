@@ -272,3 +272,17 @@ input[type=checkbox] { accent-color: var(--b); }
     select, textarea, input:not([type=range]):not([type=checkbox]):not([type=color]),
     .sidebar select, .sidebar textarea, .sidebar input:not([type=range]):not([type=checkbox]), .ctl select, .edit-input, .edit-textarea { font-size: 16px; }
 }
+
+/* Metadata download + কম memory-র জন্য */
+.meta-box { padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 6px 20px rgba(60,40,130,.07); }
+.meta-box h3 { margin: 0 0 4px; font-size: 15px; }
+.meta-box p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.meta-size { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; }
+.meta-size select { padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: #faf9ff; color: var(--text); }
+.meta-box .meta-status { margin: 12px 0 0; color: var(--a); font-weight: 700; }
+.meta-status:empty { display: none; }
+.meta-links { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.meta-link { display: block; padding: 12px 14px; border-radius: 12px; background: linear-gradient(120deg, #059669, #0d9488); color: #fff; font-weight: 700; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
+.file-item, .prompt-card { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+@media (max-width: 800px) { .meta-row { flex-direction: column; align-items: stretch; } .meta-size select { flex: 1; font-size: 16px; } }
