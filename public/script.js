@@ -116,24 +116,38 @@ function renderApiKeysForProvider(provider) {
 
 function createApiKeyRow(val = '', provider = 'gemini') {
     const div = document.createElement('div');
-    div.className = 'api-key-row';
-    div.style.display = 'flex';
-    div.style.alignItems = 'center';
-    div.style.gap = '8px';
-    div.style.marginBottom = '10px';
+    div.className = 'api-key-row key-card';
 
     const placeholderText = provider === 'mistral' ? 'Mistral API Key' : 'Gemini API Key (AIzaSy...)';
 
     div.innerHTML = `
-    <div style="position: relative; flex-grow: 1;">
-        <input type="password" class="api-key-input" placeholder="${placeholderText}" value="${val}" required style="width: 100%; padding-right: 50px; box-sizing: border-box; height: 42px; border: 1px solid #ccc; border-radius: 6px; padding-left: 10px;">
-        <button type="button" class="toggle-password-btn" style="position: absolute; right: 0px; top: 0px; height: 100%; background: transparent; border: none; cursor: pointer; font-size: 18px; color: #64748b; padding: 0 15px; z-index: 10; touch-action: manipulation; outline: none;">
-            <i class="fa-solid fa-eye"></i>
-        </button>
+    <div class="key-top">
+        <span class="key-no"></span>
+        <span class="key-state"></span>
+        <button type="button" class="btn-icon remove-key-btn" title="Remove Key" aria-label="Remove Key"><i class="fa-solid fa-trash-can"></i></button>
     </div>
-    <button type="button" class="btn-icon remove-key-btn" title="Remove Key" style="color:red; background: none; border: none; cursor: pointer; font-size: 20px; padding: 10px; touch-action: manipulation;">
-        <i class="fa-solid fa-xmark"></i>
-    </button>`;
+    <div class="key-field">
+        <i class="fa-solid fa-key key-icon"></i>
+        <input type="password" class="api-key-input" placeholder="${placeholderText}" value="${val}" autocomplete="off" spellcheck="false">
+        <button type="button" class="toggle-password-btn" aria-label="Show or hide key"><i class="fa-solid fa-eye"></i></button>
+    </div>`;
+
+    const stateEl = div.querySelector('.key-state');
+    const showState = () => {
+        const key = div.querySelector('.api-key-input').value.replace(/\s+/g, '');
+        // Key-এর ধরন বদলায় (AIza..., AQ....), তাই prefix না দেখে শুধু স্পষ্ট ভুল ধরা হয়
+        const clean = /^[\x21-\x7E]+$/.test(key);
+        const short = key.length < 20;
+        div.dataset.state = !key ? 'empty' : clean && !short ? 'ok' : 'warn';
+        stateEl.textContent = !key ? 'খালি' : !clean ? '⚠ অচেনা অক্ষর আছে' : short ? '⚠ Key ছোট মনে হচ্ছে' : '✓ Key দেওয়া আছে';
+    };
+    // "Check Keys"-এর ফলাফল এখানে দেখানো হয়
+    div.addEventListener('keycheck', (e) => {
+        div.dataset.state = e.detail.ok ? 'live' : 'bad';
+        stateEl.textContent = e.detail.ok ? '✅ কাজ করছে' : '❌ ' + e.detail.text;
+    });
+    div.querySelector('.api-key-input').addEventListener('input', showState);
+    setTimeout(showState, 0);
 
     const toggleBtn = div.querySelector('.toggle-password-btn');
     const inputField = div.querySelector('.api-key-input');
@@ -148,6 +162,7 @@ function createApiKeyRow(val = '', provider = 'gemini') {
             div.remove();
         } else {
             inputField.value = '';
+            inputField.dispatchEvent(new Event('input'));
         }
         saveCurrentInputsToProvider(currentLoadedProvider);
     });

@@ -104,6 +104,8 @@
                 body: JSON.stringify({ aiProvider: provider, apiKeys: keys.join(',') })
             });
             const { results } = await response.json();
+            const rows = Array.from(document.querySelectorAll('.api-key-row')).filter(r => r.querySelector('.api-key-input').value.trim());
+            results.forEach((k, i) => rows[i] && rows[i].dispatchEvent(new CustomEvent('keycheck', { detail: { ok: k.ok, text: k.title || 'সমস্যা' } })));
             const allOk = results.every(k => k.ok);
             show({
                 type: allOk ? 'ok' : '',

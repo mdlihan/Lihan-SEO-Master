@@ -8,7 +8,7 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;600&display=swap">
-    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="style.css?v=16">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
@@ -29,7 +29,7 @@
                 <div class="form-group">
                     <label style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px;">
                         <span>Select AI Provider</span>
-                        <span style="font-size: 11px; background: rgba(14, 165, 233, 0.15); padding: 3px 8px; border-radius: 12px; color: #0284c7; font-weight: bold;">
+                        <span class="count-pill">
                             Gemini: <span id="geminiKeyCount">0</span> | Mistral: <span id="mistralKeyCount">0</span>
                         </span>
                     </label>
@@ -48,11 +48,11 @@
 
                 <!-- API Keys -->
                 <div class="form-group">
-                    <label><span>API Keys (<span id="activeProviderLabel">Gemini</span>) *</span></label>
+                    <label class="keys-title"><span><i class="fa-solid fa-key"></i> API Keys (<span id="activeProviderLabel">Gemini</span>)</span><small>একাধিক দিলে একটা শেষ হলে পরেরটা চলবে</small></label>
                     <div id="apiKeysList">
                          <div id="apiKeysContainer"></div>
                     </div>
-                    <button type="button" id="addApiKeyBtn" class="btn-outline"><i class="fa-solid fa-plus"></i> Add API Key</button>
+                    <button type="button" id="addApiKeyBtn" class="btn-outline add-key"><i class="fa-solid fa-plus"></i> Add API Key</button>
                     <button type="button" id="checkKeysBtn" class="btn-outline check-keys"><i class="fa-solid fa-stethoscope"></i> Check Keys</button>
                 </div>
 
@@ -280,12 +280,12 @@
     </div>
 
     <div id="apiAlert" class="api-alert" role="alert" hidden></div>
-    <script src="media.js?v=15"></script>
-    <script src="alerts.js?v=15"></script>
-    <script src="script.js?v=15"></script>
-    <script src="prompt.js?v=15"></script>
-    <script src="theme.js?v=15"></script>
-    <script src="meta.js?v=15"></script>
-    <script src="export.js?v=15"></script>
+    <script src="media.js?v=16"></script>
+    <script src="alerts.js?v=16"></script>
+    <script src="script.js?v=16"></script>
+    <script src="prompt.js?v=16"></script>
+    <script src="theme.js?v=16"></script>
+    <script src="meta.js?v=16"></script>
+    <script src="export.js?v=16"></script>
 </body>
 </html>
